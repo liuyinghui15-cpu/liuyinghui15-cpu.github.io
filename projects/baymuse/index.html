@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="BAYMUSE (湾觅 Campus Radar): a campus information and personal schedule assistant built by 农夫小组. A walkthrough of the fixture-mode interface and my contribution.">
+  <meta name="theme-color" content="#f7f6f2">
+  <title>BAYMUSE — 湾觅 Campus Radar | Yinghui Liu</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f7f6f2'/%3E%3Ctext x='32' y='44' text-anchor='middle' font-family='Georgia,serif' font-size='34' fill='%23171816'%3EYL%3C/text%3E%3C/svg%3E">
+  <style>
+    @font-face {
+      font-family: "Bodoni Moda";
+      src: url("../../assets/fonts/bodoni-moda-latin.woff2") format("woff2");
+      font-style: normal;
+      font-weight: 400 700;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Bodoni Moda";
+      src: url("../../assets/fonts/bodoni-moda-latin-italic.woff2") format("woff2");
+      font-style: italic;
+      font-weight: 400 700;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: light;
+      --paper: #f7f6f2;
+      --paper-deep: #eeede8;
+      --ink: #171816;
+      --muted: #72736f;
+      --line: #d9d7d1;
+      --soft: #b8b7b1;
+      --coffee: #9f4d2c;
+      --coffee-deep: #42251a;
+      --serif: "Iowan Old Style", "Baskerville", "Bodoni Moda", "Times New Roman", serif;
+      --mono: "SFMono-Regular", "Cascadia Mono", "Courier New", monospace;
+      --page-pad: clamp(20px, 5vw, 78px);
+    }
+
+    * { box-sizing: border-box; }
+
+    html {
+      scroll-behavior: smooth;
+      background: #dedcd6;
+    }
+
+    body {
+      min-width: 320px;
+      margin: 0;
+      color: var(--ink);
+      background: #dedcd6;
+      font-family: var(--mono);
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+
+    body::selection { color: var(--paper); background: var(--ink); }
+    a { color: inherit; }
+    img { max-width: 100%; }
+    button, a { -webkit-tap-highlight-color: transparent; }
+    :focus-visible { outline: 1px solid var(--ink); outline-offset: 5px; }
+
+    .skip-link {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      z-index: 100;
+      padding: 10px 14px;
+      border: 1px solid var(--ink);
+      background: var(--paper);
+      color: var(--ink);
+      text-decoration: none;
+      transform: translateY(-160%);
+      transition: transform 180ms ease;
+    }
+
+    .skip-link:focus { transform: translateY(0); }
+
+    .page {
+      width: min(calc(100% - 32px), 1480px);
+      margin: 16px auto;
+      overflow: hidden;
+      border: 1px solid #d5d3cd;
+      border-radius: 12px;
+      background: var(--paper);
+      box-shadow: 0 24px 90px rgba(29, 28, 25, 0.16);
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 24px;
+      padding: 24px var(--page-pad);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .wordmark {
+      display: inline-flex;
+      align-items: baseline;
+      gap: 12px;
+      text-decoration: none;
+    }
+
+    .wordmark strong {
+      font-family: "Bodoni Moda", "Bodoni 72", Didot, "Times New Roman", serif;
+      font-size: 1.2rem;
+      font-weight: 400;
+      letter-spacing: -0.025em;
+    }
+
+    .wordmark span {
+      color: var(--muted);
+      font-size: 0.56rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+    }
+
+    .topnav {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+      gap: 10px 22px;
+      color: var(--muted);
+      font-size: 0.58rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .topnav a { text-decoration: none; }
+    .topnav a:hover { color: var(--coffee); }
+
+    main { display: block; }
+
+    .hero {
+      padding: clamp(62px, 8vw, 118px) var(--page-pad) clamp(48px, 6vw, 78px);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .kicker,
+    .section-index,
+    .step-index {
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.64rem;
+      letter-spacing: 0.14em;
+      line-height: 1.5;
+      text-transform: uppercase;
+    }
+
+    .kicker::before {
+      content: "";
+      display: inline-block;
+      width: 22px;
+      height: 2px;
+      margin: 0 10px 3px 0;
+      background: var(--coffee);
+    }
+
+    h1 {
+      margin: clamp(28px, 4vw, 54px) 0 0;
+      font-family: "Bodoni Moda", "Bodoni 72", Didot, "Times New Roman", serif;
+      font-size: clamp(4.8rem, 15vw, 13.5rem);
+      font-weight: 400;
+      letter-spacing: -0.075em;
+      line-height: 0.72;
+    }
+
+    .subtitle {
+      margin: 26px 0 0;
+      color: var(--coffee);
+      font-family: var(--serif);
+      font-size: clamp(1.7rem, 3.4vw, 3rem);
+      letter-spacing: -0.035em;
+      line-height: 1.05;
+    }
+
+    .lede {
+      max-width: 50rem;
+      margin: clamp(30px, 4vw, 50px) 0 0;
+      font-family: var(--serif);
+      font-size: clamp(1.18rem, 1.9vw, 1.55rem);
+      line-height: 1.55;
+    }
+
+    .meta {
+      display: grid;
+      grid-template-columns: 1.3fr 0.9fr 0.8fr 1fr;
+      gap: 22px clamp(24px, 4vw, 58px);
+      margin: clamp(42px, 6vw, 78px) 0 0;
+      padding: 22px 0 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .meta div { min-width: 0; }
+
+    .meta dt {
+      margin: 0 0 9px;
+      color: var(--muted);
+      font-size: 0.56rem;
+      letter-spacing: 0.13em;
+      text-transform: uppercase;
+    }
+
+    .meta dd {
+      margin: 0;
+      color: var(--ink);
+      font-size: 0.62rem;
+      line-height: 1.9;
+      letter-spacing: 0.02em;
+    }
+
+    .meta a {
+      border-bottom: 1px solid currentColor;
+      color: var(--ink);
+      text-decoration: none;
+    }
+
+    .meta a:hover { color: var(--coffee); }
+
+    .links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px 26px;
+      margin-top: 36px;
+    }
+
+    .link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding-bottom: 3px;
+      border-bottom: 1px solid currentColor;
+      font-size: 0.62rem;
+      letter-spacing: 0.14em;
+      text-decoration: none;
+      text-transform: uppercase;
+    }
+
+    .link:hover { color: var(--coffee); }
+
+    .notice {
+      max-width: 45rem;
+      margin: clamp(40px, 5vw, 64px) 0 0;
+      padding: 18px 20px;
+      border: 1px solid rgba(159, 77, 44, 0.28);
+      background: rgba(159, 77, 44, 0.045);
+      color: var(--coffee-deep);
+      font-size: 0.68rem;
+      line-height: 1.9;
+    }
+
+    .notice strong { color: var(--coffee); font-weight: 400; }
+
+    .section {
+      padding: clamp(60px, 8vw, 110px) var(--page-pad);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .section:last-of-type { border-bottom: 0; }
+
+    .section-head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 24px;
+      margin-bottom: clamp(34px, 5vw, 56px);
+    }
+
+    .section-head h2 {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(2.4rem, 5vw, 4.6rem);
+      font-weight: 400;
+      letter-spacing: -0.055em;
+      line-height: 0.95;
+    }
+
+    .section-intro {
+      max-width: 42rem;
+      margin: -16px 0 44px auto;
+      color: var(--muted);
+      font-family: var(--serif);
+      font-size: clamp(1.08rem, 1.6vw, 1.32rem);
+      line-height: 1.55;
+      text-align: right;
+    }
+
+    .step {
+      display: grid;
+      grid-template-columns: minmax(220px, 0.34fr) minmax(0, 0.66fr);
+      align-items: start;
+      gap: clamp(28px, 5vw, 72px);
+      padding: clamp(34px, 5vw, 58px) 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .step:last-child { border-bottom: 1px solid var(--line); }
+
+    .step h3 {
+      margin: 16px 0 0;
+      font-family: var(--serif);
+      font-size: clamp(1.65rem, 2.6vw, 2.35rem);
+      font-weight: 400;
+      letter-spacing: -0.04em;
+      line-height: 1.05;
+    }
+
+    .step-copy p:last-child {
+      margin: 18px 0 0;
+      color: var(--muted);
+      font-size: 0.68rem;
+      line-height: 1.95;
+    }
+
+    .step figure { margin: 0; }
+
+    .step figure a { display: block; }
+
+    .step img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border: 1px solid var(--line);
+      background: #ecece7;
+      box-shadow: 0 18px 45px rgba(23, 24, 22, 0.08);
+    }
+
+    .step figcaption {
+      margin-top: 12px;
+      color: var(--muted);
+      font-size: 0.56rem;
+      line-height: 1.7;
+      letter-spacing: 0.04em;
+    }
+
+    .flow {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 0;
+      padding: clamp(22px, 3vw, 34px) 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+    }
+
+    .flow span {
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      color: var(--ink);
+      font-size: 0.6rem;
+      letter-spacing: 0.06em;
+      line-height: 1.5;
+    }
+
+    .flow i {
+      color: var(--coffee);
+      font-style: normal;
+      font-size: 1rem;
+    }
+
+    .flow-note {
+      max-width: 46rem;
+      margin: 30px 0 0;
+      color: var(--muted);
+      font-family: var(--serif);
+      font-size: clamp(1.05rem, 1.55vw, 1.28rem);
+      line-height: 1.55;
+    }
+
+    .contribution {
+      display: grid;
+      grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+      gap: clamp(32px, 6vw, 86px);
+      align-items: start;
+    }
+
+    .contribution .big {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: clamp(1.35rem, 2.4vw, 2.05rem);
+      letter-spacing: -0.035em;
+      line-height: 1.25;
+    }
+
+    .contribution ul,
+    .limits-list {
+      display: grid;
+      gap: 16px;
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .contribution li,
+    .limits-list li {
+      padding: 0 0 16px 24px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 0.68rem;
+      line-height: 1.9;
+      position: relative;
+    }
+
+    .contribution li::before,
+    .limits-list li::before {
+      content: "";
+      position: absolute;
+      top: 0.65em;
+      left: 0;
+      width: 10px;
+      height: 1px;
+      background: var(--coffee);
+    }
+
+    .contribution li:last-child,
+    .limits-list li:last-child { border-bottom: 0; }
+
+    .limits-wrap {
+      display: grid;
+      grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+      gap: clamp(32px, 6vw, 86px);
+      align-items: start;
+    }
+
+    .limits-wrap .quote {
+      margin: 0;
+      color: var(--coffee-deep);
+      font-family: var(--serif);
+      font-size: clamp(1.3rem, 2.2vw, 1.8rem);
+      letter-spacing: -0.025em;
+      line-height: 1.35;
+    }
+
+    .footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px 24px;
+      padding: 26px var(--page-pad) 30px;
+      color: var(--muted);
+      font-size: 0.58rem;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+
+    .footer a { text-decoration: none; }
+    .footer a:hover { color: var(--coffee); }
+
+    @media (max-width: 980px) {
+      .meta { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .step,
+      .contribution,
+      .limits-wrap { grid-template-columns: 1fr; }
+      .section-intro { text-align: left; margin-left: 0; }
+    }
+
+    @media (max-width: 720px) {
+      .page {
+        width: calc(100% - 12px);
+        margin: 6px auto;
+        border-radius: 8px;
+      }
+
+      .topbar { align-items: flex-start; padding-top: 20px; padding-bottom: 20px; }
+      .topnav { max-width: 15rem; }
+
+      .hero { padding-top: 54px; }
+      h1 { font-size: clamp(3.5rem, 20vw, 6.5rem); }
+      .meta { grid-template-columns: 1fr; gap: 18px; }
+
+      .section-head { display: block; }
+      .section-head h2 { margin-top: 14px; }
+
+      .step { gap: 22px; padding: 34px 0; }
+      .step img { width: 100%; }
+
+      .flow { gap: 8px; }
+      .flow span { padding: 8px 10px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <div class="page">
+    <header class="topbar">
+      <a class="wordmark" href="../../index.html">
+        <strong>Yinghui Liu</strong>
+        <span>Personal Archive</span>
+      </a>
+      <nav class="topnav" aria-label="Project navigation">
+        <a href="../../index.html#projects">Projects</a>
+        <a href="https://github.com/liuyinghui15-cpu/campus-radar" target="_blank" rel="noreferrer">Source</a>
+        <a href="https://github.com/liuyinghui15-cpu/campus-radar/releases/tag/v1.0.0" target="_blank" rel="noreferrer">Release</a>
+      </nav>
+    </header>
+
+    <main id="main">
+      <section class="hero">
+        <p class="kicker">Team project · 农夫小组 · 2026</p>
+        <h1>BAYMUSE</h1>
+        <p class="subtitle">湾觅 Campus Radar</p>
+        <p class="lede">Campus notices arrive in email, group chats and web pages. BAYMUSE gathers the ones you authorize into verifiable items, helps you judge how they fit your time, and only adds a plan after you confirm it.</p>
+
+        <dl class="meta">
+          <div>
+            <dt>Role</dt>
+            <dd>Team lead · product and interaction design · frontend pages and visual integration · final narrative and live demo</dd>
+          </div>
+          <div>
+            <dt>Team</dt>
+            <dd>刘颖辉 · 许梓峰 · 覃泽州</dd>
+          </div>
+          <div>
+            <dt>Stack</dt>
+            <dd>React · Vite · FastAPI · SQLite</dd>
+          </div>
+          <div>
+            <dt>Release</dt>
+            <dd><a href="https://github.com/liuyinghui15-cpu/campus-radar/releases/tag/v1.0.0" target="_blank" rel="noreferrer">v1.0.0</a><br><a href="https://github.com/liuyinghui15-cpu/campus-radar/blob/main/docs/DEMO_GUIDE.md" target="_blank" rel="noreferrer">Run it locally</a></dd>
+          </div>
+        </dl>
+
+        <div class="links">
+          <a class="link" href="https://github.com/liuyinghui15-cpu/campus-radar/releases/tag/v1.0.0" target="_blank" rel="noreferrer">Team release <span aria-hidden="true">↗</span></a>
+          <a class="link" href="https://github.com/liuyinghui15-cpu/campus-radar" target="_blank" rel="noreferrer">Source <span aria-hidden="true">↗</span></a>
+        </div>
+
+        <p class="notice"><strong>This is a walkthrough, not a hosted backend.</strong> BAYMUSE needs a local Python service and authorized sources. The images here come from the team's fixture-mode interface, which uses synthetic notices and schedules; the source release contains the full run instructions.</p>
+      </section>
+
+      <section class="section" aria-labelledby="walkthrough-title">
+        <div class="section-head">
+          <span class="section-index">01 / Walkthrough</span>
+          <h2 id="walkthrough-title">From notice to plan</h2>
+        </div>
+        <p class="section-intro">A short path through the product: see the week, check the source, ask a grounded question, then decide what enters the calendar.</p>
+
+        <article class="step">
+          <div class="step-copy">
+            <p class="step-index">01 / Today</p>
+            <h3>See what needs attention</h3>
+            <p>The week opens as a short list: deadlines, classes and discovered campus activities. A conflict is surfaced before it becomes a missed commitment.</p>
+          </div>
+          <figure>
+            <a href="../../assets/projects/baymuse-today.webp" target="_blank" rel="noreferrer" aria-label="Open the Today screenshot at full size">
+              <img src="../../assets/projects/baymuse-today.webp" alt="BAYMUSE Today view with upcoming deadlines, a weekly overview and three activity cards" width="1600" height="1107" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Today · synthetic fixture data, marked “演示空间 / 2026.12.07” in the interface.</figcaption>
+          </figure>
+        </article>
+
+        <article class="step">
+          <div class="step-copy">
+            <p class="step-index">02 / Inbox</p>
+            <h3>Keep the original close</h3>
+            <p>Each item keeps its notice attached. Time, place, deadline and eligibility are linked back to exact quotes, so a reader can check the machine's interpretation instead of trusting a summary.</p>
+          </div>
+          <figure>
+            <a href="../../assets/projects/baymuse-inbox.webp" target="_blank" rel="noreferrer" aria-label="Open the Inbox screenshot at full size">
+              <img src="../../assets/projects/baymuse-inbox.webp" alt="BAYMUSE Inbox view showing a notice on the left, extracted item fields and source quotes on the right" width="1600" height="1107" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Inbox · the extracted item and its source evidence sit side by side.</figcaption>
+          </figure>
+        </article>
+
+        <article class="step">
+          <div class="step-copy">
+            <p class="step-index">03 / Muse</p>
+            <h3>Ask with evidence</h3>
+            <p>Muse answers questions about the user's items only when it can ground them. If the question lacks a subject or the evidence is weak, it refuses and says so instead of guessing.</p>
+          </div>
+          <figure>
+            <a href="../../assets/projects/baymuse-muse.webp" target="_blank" rel="noreferrer" aria-label="Open the Muse screenshot at full size">
+              <img src="../../assets/projects/baymuse-muse.webp" alt="BAYMUSE Muse answer about an AI exchange lecture with a source label and a related-item card" width="1600" height="1107" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Muse · answers carry a source link; the model is optional and off by default.</figcaption>
+          </figure>
+        </article>
+
+        <article class="step">
+          <div class="step-copy">
+            <p class="step-index">04 / Schedule</p>
+            <h3>Confirm before planning</h3>
+            <p>Personal time blocks and campus items share one calendar. The user decides what to preview and confirm; nothing is written to the calendar without that step.</p>
+          </div>
+          <figure>
+            <a href="../../assets/projects/baymuse-schedule.webp" target="_blank" rel="noreferrer" aria-label="Open the Schedule screenshot at full size">
+              <img src="../../assets/projects/baymuse-schedule.webp" alt="BAYMUSE schedule for 7–13 December with pending items on the left and a weekly calendar on the right" width="1600" height="1107" loading="lazy" decoding="async">
+            </a>
+            <figcaption>Schedule · pending items stay visible; adding one still needs the user's confirmation.</figcaption>
+          </figure>
+        </article>
+      </section>
+
+      <section class="section" aria-labelledby="how-title">
+        <div class="section-head">
+          <span class="section-index">02 / How it works</span>
+          <h2 id="how-title">Confirmation stays in the loop</h2>
+        </div>
+        <div class="flow" aria-label="BAYMUSE processing flow">
+          <span>Authorized sources</span><i>→</i>
+          <span>Read-only sync + normalisation</span><i>→</i>
+          <span>Items + citation checks</span><i>→</i>
+          <span>User confirms</span><i>→</i>
+          <span>Schedule · reminders · change alerts</span>
+        </div>
+        <p class="flow-note">The default interface is fixture mode: synthetic notices, a synthetic week and clear “demo space” labels. Real mail and chat connections stay optional, local and explicitly authorized.</p>
+      </section>
+
+      <section class="section" aria-labelledby="contribution-title">
+        <div class="section-head">
+          <span class="section-index">03 / My contribution</span>
+          <h2 id="contribution-title">What I owned</h2>
+        </div>
+        <div class="contribution">
+          <p class="big">I led the product and interaction design, built the frontend pages and visual system, and shaped how the final demo explains the loop between evidence, confirmation and a plan.</p>
+          <ul>
+            <li>Turned the team's evidence-first workflow into the Today, Inbox, Muse and Schedule views.</li>
+            <li>Built and integrated the React pages, visual system and responsive states.</li>
+            <li>Wrote and rehearsed the final narrative and live demo with the team.</li>
+            <li>Checked the fixture-mode walkthrough that this page documents.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="section" aria-labelledby="checks-title">
+        <div class="section-head">
+          <span class="section-index">04 / Checks and limits</span>
+          <h2 id="checks-title">What is verified</h2>
+        </div>
+        <div class="limits-wrap">
+          <p class="quote">A course project should be clear about where the evidence stops. This page shows the interface and the reasoning; it does not pretend to run a production service.</p>
+          <ul class="limits-list">
+            <li>Fixture mode renders the interface without credentials and labels its synthetic data.</li>
+            <li>The public screenshots are fixture-mode captures, not real student notices.</li>
+            <li>Muse is off by default; answers require citation support, and weak evidence is refused.</li>
+            <li>Credentials, local databases and connection files stay local and are excluded from Git.</li>
+            <li>The release is a single-user, local course project; it has no public multi-user authentication.</li>
+          </ul>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>© 2026 Yinghui Liu · 农夫小组</span>
+      <span><a href="../../index.html#projects">← Back to projects</a></span>
+    </footer>
+  </div>
+</body>
+</html>
